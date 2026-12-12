@@ -2,7 +2,7 @@
 # Build from the core/ directory so the Cargo workspace is the context:
 #     docker build -f sandbox/Dockerfile -t hoi-sandbox core
 # The hoi-sandbox script does this for you.
-FROM rust:1.100-slim-bookworm@sha256:7c7d4eb4d05b7781187a327809466cfddf29753f6defdc3d19a0e291951b7a37 AS build
+FROM rust:1.100-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc AS build
 WORKDIR /src
 COPY . .
 RUN cargo build --release --locked -p hoi-node -p hoi-sim
