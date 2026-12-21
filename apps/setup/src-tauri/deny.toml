@@ -10,7 +10,12 @@ yanked = "deny"
 unmaintained = "workspace"
 # Unmaintained transitive crates are not flagged here (above), so uniffi's basic-toml
 # (RUSTSEC-2026-0374) needs no ignore entry; core/deny.toml keeps its own.
-ignore = []
+# Vulnerability, but only in curve25519-dalek's AVX-512 backend. No fixed release exists. That backend
+# needs a build flag (`--cfg curve25519_dalek_backend="avx512"`, or `target-cpu=native` on an AVX-512
+# target) and an AVX-512 CPU. No build here sets one. Same entry as core/deny.toml; revisit with it.
+ignore = [
+  { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek AVX-512 backend only; no build here enables it" },
+]
 
 [licenses]
 version = 2
