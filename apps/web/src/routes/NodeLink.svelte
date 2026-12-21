@@ -13,6 +13,7 @@
   import { enterView } from '../lib/motion';
   import { toast, toastError } from '../lib/toast.svelte';
   import NoticeText from '../lib/ui/NoticeText.svelte';
+  import { connectNodeLink } from '../lib/node-link-connect';
 
   let { query }: { query: string } = $props();
 
@@ -24,6 +25,8 @@
   let previewError = $state('');
   let busy = $state(false);
   let ackNoNotice = $state(false);
+  // The node sent its configuration (or new words) after the link was read: shown again to accept.
+  let changed = $state(false);
 
   onMount(() => setTitle('A public node'));
 
@@ -46,10 +49,15 @@
     if (!preview || busy) return;
     busy = true;
     try {
-      if (notice && !accepted) await app.core.acceptNotice(notice.node, notice.hash);
-      app.net = { ...(app.net ?? (await app.core.net())), directory: await app.core.openNodeLink(link) };
-      toast('Connecting to that node. The communities it carries show up here.');
-      router.go(to.communities());
+      const r = await connectNodeLink(app.core, link, preview);
+      if (r.kind === 'reread') {
+        preview = r.preview;
+        changed = true;
+      } else {
+        app.net = { ...(app.net ?? (await app.core.net())), directory: r.directory };
+        toast('Connecting to that node. The communities it carries show up here.');
+        router.go(to.communities());
+      }
     } catch (err) {
       toastError(err);
     }
@@ -94,6 +102,7 @@
     {#if preview.problem}
       <p class="callout anim" role="alert">{preview.problem} The link cannot be opened.</p>
     {:else if notice}
+      {#if changed}<p class="callout anim" role="status">This node's notice or configuration changed since you opened the link. Read it again below, then accept.</p>{/if}
       <p class="help anim">The operator's notice, signed by the node this link names{#if accepted}{' '}(accepted on this {app.platformName} before){/if}:</p>
       <div class="anim"><NoticeText title={notice.title} sections={notice.sections} footer={notice.footer} /></div>
     {:else}
