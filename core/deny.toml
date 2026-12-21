@@ -25,6 +25,12 @@ ignore = [
   # Unmaintained, not vulnerable: a build-time macro helper under genawaiter, which iroh-blobs'
   # streaming fetch uses. It runs only while compiling.
   { id = "RUSTSEC-2024-0370", reason = "proc-macro-error via genawaiter via iroh-blobs" },
+  # Vulnerability, but only in curve25519-dalek's AVX-512 backend. No fixed release exists. That backend
+  # needs a build flag (`--cfg curve25519_dalek_backend="avx512"`, or `target-cpu=native` on an AVX-512
+  # target) and an AVX-512 CPU. No build here sets one: no `.cargo/config`, no `RUSTFLAGS` outside
+  # path remapping and the Android page-size flag, no `target-cpu`, and the pinned toolchain is stable.
+  # Revisit when a fixed release exists, or if a build enables the backend.
+  { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek AVX-512 backend only; no build here enables it" },
 ]
 
 [licenses]
