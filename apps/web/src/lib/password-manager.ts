@@ -69,3 +69,21 @@ export async function storeCredential(id: string, password: string, name: string
     return 'declined';
   }
 }
+
+/**
+ * Opens the browser's own chooser for a password saved for this origin and returns the one the
+ * person picked, or null (closed, nothing saved, no API). `mediation: 'required'` keeps it a
+ * choice every time: the page never reads a saved password silently.
+ */
+export async function pickSavedPassword(): Promise<{ id: string; password: string } | null> {
+  if (!canStoreCredential() || !navigator.credentials.get) return null;
+  try {
+    const got = (await navigator.credentials.get({ password: true, mediation: 'required' } as CredentialRequestOptions)) as
+      | (Credential & { password?: string })
+      | null;
+    if (!got || got.type !== 'password' || typeof got.password !== 'string') return null;
+    return { id: got.id, password: got.password };
+  } catch {
+    return null;
+  }
+}

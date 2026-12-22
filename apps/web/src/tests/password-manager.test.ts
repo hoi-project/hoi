@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatRecoveryKey } from '@hoi/core-api';
-import { backupLogin, recoveryLogin, rememberVaultLogin, sameRecoveryKey, storeCredential, vaultLoginLabel } from '../lib/password-manager';
+import { backupLogin, pickSavedPassword, recoveryLogin, rememberVaultLogin, sameRecoveryKey, storeCredential, vaultLoginLabel } from '../lib/password-manager';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -33,5 +33,26 @@ describe('password-manager credential purposes', () => {
     vi.stubGlobal('window', { PasswordCredential: class { constructor(public value: unknown) {} } });
     vi.stubGlobal('navigator', { credentials: { store: vi.fn().mockRejectedValue(new Error('declined')) } });
     expect(await storeCredential('hoi key', 'secret', 'hoi')).toBe('declined');
+  });
+
+  it('opens the browser chooser for a saved password and returns only what the person picked', async () => {
+    const get = vi.fn().mockResolvedValue({ type: 'password', id: 'hoi vault', password: 'correct horse battery staple' });
+    vi.stubGlobal('window', { PasswordCredential: class {} });
+    vi.stubGlobal('navigator', { credentials: { store: vi.fn(), get } });
+    expect(await pickSavedPassword()).toEqual({ id: 'hoi vault', password: 'correct horse battery staple' });
+    // The chooser always asks: never a silent read.
+    expect(get).toHaveBeenCalledWith({ password: true, mediation: 'required' });
+  });
+
+  it('returns nothing when the person closes the chooser, the browser has no API or a passkey comes back', async () => {
+    vi.stubGlobal('window', {});
+    expect(await pickSavedPassword()).toBeNull();
+    vi.stubGlobal('window', { PasswordCredential: class {} });
+    vi.stubGlobal('navigator', { credentials: { store: vi.fn(), get: vi.fn().mockResolvedValue(null) } });
+    expect(await pickSavedPassword()).toBeNull();
+    vi.stubGlobal('navigator', { credentials: { store: vi.fn(), get: vi.fn().mockResolvedValue({ type: 'public-key', id: 'x' }) } });
+    expect(await pickSavedPassword()).toBeNull();
+    vi.stubGlobal('navigator', { credentials: { store: vi.fn(), get: vi.fn().mockRejectedValue(new Error('NotAllowedError')) } });
+    expect(await pickSavedPassword()).toBeNull();
   });
 });
