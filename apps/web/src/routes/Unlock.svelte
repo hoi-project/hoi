@@ -8,7 +8,7 @@
   import { onMount } from 'svelte';
   import { osUnlockStatus, vaultPasskeys } from '../lib/core';
   import { passkeyAnswer, passkeysPossible, type VaultPasskey } from '../lib/passkey';
-  import { credentialValue, rememberVaultLogin, vaultLoginLabel } from '../lib/password-manager';
+  import { canStoreCredential, credentialValue, pickSavedPassword, rememberVaultLogin, storeCredential, vaultLoginLabel } from '../lib/password-manager';
 
   const creating = $derived(app.vaultState === 'create' || app.vaultState === 'migrate');
   let passphrase = $state('');
@@ -17,6 +17,8 @@
   let error = $state('');
   let visible = $state(false);
   let capsLock = $state(false);
+  // The browser's own password manager can be asked directly (Chrome, Edge); the desktop window has none.
+  const browserManager = !isDesktopShell() && canStoreCredential();
   let loginLabel = $state(vaultLoginLabel(isDesktopShell(), app.vaultState === 'create' || app.vaultState === 'migrate'));
 
   /** Passkeys that open this vault, from its header: nothing is unlocked to read them. */
@@ -61,10 +63,30 @@
     if (creating && [...passphrase].length < 15) { error = 'Use at least 15 characters. Several unrelated words work well.'; return; }
     if (new TextEncoder().encode(passphrase).length > 1024) { error = 'That password is too long.'; return; }
     if (creating && passphrase !== confirmation) { error = 'The two vault passwords do not match.'; return; }
+    await open(passphrase, loginLabel);
+  }
+
+  async function open(password: string, label: string) {
+    const created = creating;
     busy = true;
-    try { await app.unlock(passphrase); rememberVaultLogin(loginLabel); }
+    try {
+      await app.unlock(password);
+      rememberVaultLogin(label);
+      // A new vault: ask the browser to save it now. Managers often miss a form the page handled itself.
+      if (created && browserManager) void storeCredential(label, password, 'hoi vault');
+    }
     catch (e) { error = errorText(e); }
     finally { passphrase = ''; confirmation = ''; busy = false; }
+  }
+
+  /** The browser's own chooser: the person picks a saved entry, and it unlocks with that. */
+  async function withSaved() {
+    if (busy) return;
+    error = '';
+    const saved = await pickSavedPassword();
+    if (!saved) return;
+    loginLabel = saved.id;
+    await open(saved.password, saved.id);
   }
 </script>
 
@@ -92,6 +114,7 @@
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     <button type="submit" class="pill pill-ink pill-lg" disabled={busy}>{busy ? (creating ? 'Protecting your data…' : 'Unlocking…') : creating ? 'Protect and continue' : 'Unlock'}</button>
   </form>
+  {#if !creating && browserManager}<button type="button" class="pill pill-lg" onclick={withSaved} disabled={busy}>Use a saved password</button>{/if}
   {#if passkeys.length}<button type="button" class="pill pill-lg" onclick={withPasskey} disabled={busy}>Unlock with a passkey</button>{/if}
   {#if osUnlock}<button type="button" class="pill pill-lg" onclick={withOs} disabled={busy}>Unlock with this OS account</button>{/if}
   {#if isDesktopShell()}<p class="help">Password-manager extensions may not fill this desktop window. Copy and paste from your manager, or enable OS unlock in You after unlocking.</p>{/if}
