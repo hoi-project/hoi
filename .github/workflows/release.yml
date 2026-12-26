@@ -271,7 +271,7 @@ jobs:
           arguments: --all-features
       # A second reading of the RustSec database: it fails on vulnerabilities; deny.toml above
       # decides what unmaintained or yanked crates mean for each graph.
-      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: cargo-audit@0.22.2
       - name: RustSec audit of the lockfile
@@ -321,7 +321,7 @@ jobs:
         with:
           ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         if: needs.plan.outputs.previous_tag_sha != ''
         id: retry-token
         with:
@@ -471,7 +471,7 @@ jobs:
         run: |
           node scripts/prepare-desktop-release.mjs "$RUNNER_TEMP/hoi-updater.json"
           echo "TAURI_SIGNING_ARGS=--config $RUNNER_TEMP/hoi-updater.json" >> "$GITHUB_ENV"
-      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ github.token }}
           HOI_PUBLICATION: '1'
@@ -551,7 +551,7 @@ jobs:
           $config = Join-Path $env:RUNNER_TEMP 'tauri-signing.json'
           @{ bundle = @{ windows = @{ certificateThumbprint = $cert.Thumbprint; digestAlgorithm = 'sha256'; timestampUrl = 'http://timestamp.digicert.com' } } } | ConvertTo-Json -Depth 5 | Set-Content -Path $config -Encoding utf8
           "TAURI_SIGNING_ARGS=--config $config" >> $env:GITHUB_ENV
-      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ github.token }}
           # tauri-action signs and notarizes macOS bundles when these are set.
